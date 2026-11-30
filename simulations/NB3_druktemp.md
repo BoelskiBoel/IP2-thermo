@@ -223,7 +223,12 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
     temp = 0.0 
+    f = 2
+    k = 1.380649*10**-23
     ### YOUR CODE HERE ###
+    for p in particles:
+        temp += (0.5*p.m *np.sum((p.v))**2)*2/(f*k)
+    temp = temp/len(particles)
     return temp
 ```
 
@@ -247,12 +252,13 @@ for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
-
+    temperatures[i]=temperature(particles)
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Time(s)')
+plt.ylabel('Temperature(kelvin)')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
+plt.plot(times,temperatures)
 plt.show()
 ```
 
@@ -305,6 +311,7 @@ Programmeurs proberen het aantal globale variabelen te reduceren tot een minimum
 impulse_outward = 0.0
 pressure = 0.0
 
+
 def top_down_collision(particle: ParticleClass):
     global impulse_outward
     if abs(particle.r[1]) + particle.R > BOX_SIZE_0 / 2:                       # bepaal of deeltje buiten de doos is
@@ -327,7 +334,6 @@ def handle_walls(particles):
         left_right_collision(p)
         top_down_collision(p)
     pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)  # omtrek volume is oppervlak (2D sim)
-
 ```
 
 <!-- #region tags=[] -->
@@ -343,11 +349,17 @@ Wat zou je als verklaring hiervoor geven?
 <!-- #endregion -->
 
 ```python tags=["NB3_plot_pres"]
+
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 ### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i]=pressure
+    
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -357,6 +369,7 @@ plt.plot(times, pressures, '-r')
 
 plt.show()
 
+#Een oorzaak van de niet vlakke vorm van de grafiek kan zijn dat de druk alleen stijgt als een deeltje botst en er te weinig deeltjes zijn waardoor er niet constant botsingen plaatsvinden.
 ```
 
 <!-- #region tags=[] -->
@@ -377,6 +390,34 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+#als je het volume niet aanpast zou anders de druk toenemen
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+
+#BOX_SIZE_0 = 100
+#N = 400
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i]=pressure
+    
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -426,6 +467,26 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(500, dtype=float)
+times = np.linspace(1, 500, 500)
+
+### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(500):
+    take_time_step(particles)
+    pressures[i]=pressure
+    
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
+
 
 ```
 
@@ -439,6 +500,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```{solution} ex-druktemp-7
 ### YOUR CODE HERE ###
 ```
+Er zijn te weinig deeltjes in een te groot volume
 
 
 ```{exercise}
@@ -450,7 +512,9 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 
 ```{solution} ex-druktemp-8
 ### YOUR CODE HERE ###
+er is sprake van een exponentiële afname en de gemiddelde waarde beweegt mee in de tijd
 ```
+
 
 
 Om te voorspellen welke waarde de druk hier dan wel krijgt, moeten we de formule verder ontwikkelen. We hebben al gezien dat de druk ten gevolge van de stoot op de wand werd gegeven door:
@@ -480,6 +544,30 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+m = 1
+N = 40
+A = 100
+
+
+
+p_theorie_array = np.zeros(500)
+for i in range(500):
+    take_time_step(particles)
+    handle_walls(particles)
+    v_kwadraat = []
+    for p in particles:
+        v_kwadraat.append(np.dot(p.v, p.v))
+    p_theorie_array[i] = (m*N*np.mean(v_kwadraat))/(2*A)
+  
+    
+plt.figure()
+plt.plot(times,p_theorie_array,'-')
+plt.plot(times, pressures, '-r')
+plt.xlabel("tijd(s)")
+plt.ylabel("druk")
+plt.show()
+
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -494,7 +582,7 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
 ### YOUR CODE HERE ###
-```
+$E_{kin} = \frac{3}{2}k_BT$
 
 
 ```{exercise}
