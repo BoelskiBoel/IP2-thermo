@@ -226,8 +226,10 @@ def temperature(particles) -> float:
     f = 2
     k = 1.380649*10**-23
     ### YOUR CODE HERE ###
+    m_echt = 28*1.66*10**-27
+    v_schaal = 417
     for p in particles:
-        temp += (0.5*p.m *np.sum((p.v))**2)*2/(f*k)
+        temp += (0.5*p.m *np.dot(p.v,p.v)*m_echt*v_schaal*2/(f*k))
     temp = temp/len(particles)
     return temp
 ```
@@ -254,7 +256,7 @@ for i in range(100):
     ### YOUR CODE HERE ###
     temperatures[i]=temperature(particles)
 plt.figure()
-plt.xlabel('Time(s)')
+plt.xlabel('Tijdstap')
 plt.ylabel('Temperature(kelvin)')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
@@ -270,6 +272,8 @@ De assen moeten natuurlijk ook eenheden hebben.
 In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de constanten van deze simulatie bepaald.
 - Breid de berekening uit, zodat de eenheden kloppen bij het model dat we probeerden weer te geven.
 ```
+
+De functie "temperature" rekent nu om met de factoren uit NB2. De temperatuur komt uit op ongeveer 293 K en blijft constant.
 <!-- #endregion -->
 
 ## Druk
@@ -369,7 +373,7 @@ plt.plot(times, pressures, '-r')
 
 plt.show()
 
-#Een oorzaak van de niet vlakke vorm van de grafiek kan zijn dat de druk alleen stijgt als een deeltje botst en er te weinig deeltjes zijn waardoor er niet constant botsingen plaatsvinden.
+#De druk is alleen groter dan 0 in tijdstappen waarin een deeltje toevallig de wand raakt. Met maar 40 deeltjes gebeurt dat niet elke stap, dus je krijgt pieken met nullen ertussen.
 ```
 
 <!-- #region tags=[] -->
@@ -473,7 +477,7 @@ times = np.linspace(1, 500, 500)
 
 ### YOUR CODE HERE ###
 create_particles(particles)
-for i in range(500):
+for i in range(N_steps):
     take_time_step(particles)
     pressures[i]=pressure
     
@@ -500,7 +504,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```{solution} ex-druktemp-7
 ### YOUR CODE HERE ###
 ```
-Er zijn te weinig deeltjes in een te groot volume
+In de simulatie zitten 40 deeltjes in een box van 10×10, dus 0,4 deeltje per ribbe². De ribbe is gekozen als de lengte waarin bij 10 bar precies één molecuul zit. De simulatie heeft dus ongeveer 2,5× te weinig deeltjes per volume, waardoor de druk ongeveer 2,5× te laag uitkomt.
 
 
 ```{exercise}
@@ -512,7 +516,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 
 ```{solution} ex-druktemp-8
 ### YOUR CODE HERE ###
-er is sprake van een exponentiële afname en de gemiddelde waarde beweegt mee in de tijd
+Elke nieuwe druk is een gewogen gemiddelde waarin oudere waarden steeds minder meetellen: de druk van $k$ stappen terug telt mee met $\alpha(1-\alpha)^k$, dus exponentieel afnemend. Het gemiddelde schuift met de tijd mee, vandaar voortschrijdend.
 ```
 
 
@@ -544,29 +548,27 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
-m = 1
-N = 40
-A = 100
+particles = []
+pressures = np.zeros(500, dtype=float)
+p_theorie = np.zeros(500, dtype=float)
+times = np.linspace(1, 500, 500)
 
-
-
-p_theorie_array = np.zeros(500)
+create_particles(particles)
 for i in range(500):
     take_time_step(particles)
-    handle_walls(particles)
-    v_kwadraat = []
-    for p in particles:
-        v_kwadraat.append(np.dot(p.v, p.v))
-    p_theorie_array[i] = (m*N*np.mean(v_kwadraat))/(2*A)
-  
-    
+    pressures[i] = pressure
+    v_kwadraat = np.mean([np.dot(p.v, p.v) for p in particles])
+    p_theorie[i] = (1.0 * N * v_kwadraat) / (2 * BOX_SIZE_0**2) # m = 1 in de simulatie
+
 plt.figure()
-plt.plot(times,p_theorie_array,'-')
-plt.plot(times, pressures, '-r')
-plt.xlabel("tijd(s)")
-plt.ylabel("druk")
+plt.plot(times, pressures, '-r', label='simulatie')
+plt.plot(times, p_theorie, '-b', label='theorie')
+plt.xlabel('Tijdstap')
+plt.ylabel('Druk [a.u.]')
+plt.legend()
 plt.show()
 
+print(np.mean(pressures[100:]), p_theorie[-1])
 
 ```
 
