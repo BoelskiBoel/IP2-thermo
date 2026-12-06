@@ -223,7 +223,14 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
     temp = 0.0 
+    f = 2
+    k = 1.380649*10**-23
     ### YOUR CODE HERE ###
+    m_echt = 28*1.66*10**-27
+    v_schaal = 417
+    for p in particles:
+        temp += (0.5*p.m *np.dot(p.v,p.v)*m_echt*v_schaal*2/(f*k))
+    temp = temp/len(particles)
     return temp
 ```
 
@@ -247,12 +254,13 @@ for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
-
+    temperatures[i]=temperature(particles)
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Tijdstap')
+plt.ylabel('Temperature(kelvin)')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
+plt.plot(times,temperatures)
 plt.show()
 ```
 
@@ -264,6 +272,8 @@ De assen moeten natuurlijk ook eenheden hebben.
 In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de constanten van deze simulatie bepaald.
 - Breid de berekening uit, zodat de eenheden kloppen bij het model dat we probeerden weer te geven.
 ```
+
+De functie "temperature" rekent nu om met de factoren uit NB2. De temperatuur komt uit op ongeveer 293 K en blijft constant.
 <!-- #endregion -->
 
 ## Druk
@@ -305,6 +315,7 @@ Programmeurs proberen het aantal globale variabelen te reduceren tot een minimum
 impulse_outward = 0.0
 pressure = 0.0
 
+
 def top_down_collision(particle: ParticleClass):
     global impulse_outward
     if abs(particle.r[1]) + particle.R > BOX_SIZE_0 / 2:                       # bepaal of deeltje buiten de doos is
@@ -327,7 +338,6 @@ def handle_walls(particles):
         left_right_collision(p)
         top_down_collision(p)
     pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)  # omtrek volume is oppervlak (2D sim)
-
 ```
 
 <!-- #region tags=[] -->
@@ -343,11 +353,17 @@ Wat zou je als verklaring hiervoor geven?
 <!-- #endregion -->
 
 ```python tags=["NB3_plot_pres"]
+
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 ### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i]=pressure
+    
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -357,6 +373,7 @@ plt.plot(times, pressures, '-r')
 
 plt.show()
 
+#De druk is alleen groter dan 0 in tijdstappen waarin een deeltje toevallig de wand raakt. Met maar 40 deeltjes gebeurt dat niet elke stap, dus je krijgt pieken met nullen ertussen.
 ```
 
 <!-- #region tags=[] -->
@@ -377,6 +394,34 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+#als je het volume niet aanpast zou anders de druk toenemen
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+
+#BOX_SIZE_0 = 100
+#N = 400
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i]=pressure
+    
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -426,6 +471,26 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(500, dtype=float)
+times = np.linspace(1, 500, 500)
+
+### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i]=pressure
+    
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
+
 
 ```
 
@@ -439,6 +504,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```{solution} ex-druktemp-7
 ### YOUR CODE HERE ###
 ```
+In de simulatie zitten 40 deeltjes in een box van 10×10, dus 0,4 deeltje per ribbe². De ribbe is gekozen als de lengte waarin bij 10 bar precies één molecuul zit. De simulatie heeft dus ongeveer 2,5× te weinig deeltjes per volume, waardoor de druk ongeveer 2,5× te laag uitkomt.
 
 
 ```{exercise}
@@ -450,7 +516,9 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 
 ```{solution} ex-druktemp-8
 ### YOUR CODE HERE ###
+Elke nieuwe druk is een gewogen gemiddelde waarin oudere waarden steeds minder meetellen: de druk van $k$ stappen terug telt mee met $\alpha(1-\alpha)^k$, dus exponentieel afnemend. Het gemiddelde schuift met de tijd mee, vandaar voortschrijdend.
 ```
+
 
 
 Om te voorspellen welke waarde de druk hier dan wel krijgt, moeten we de formule verder ontwikkelen. We hebben al gezien dat de druk ten gevolge van de stoot op de wand werd gegeven door:
@@ -480,6 +548,28 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(500, dtype=float)
+p_theorie = np.zeros(500, dtype=float)
+times = np.linspace(1, 500, 500)
+
+create_particles(particles)
+for i in range(500):
+    take_time_step(particles)
+    pressures[i] = pressure
+    v_kwadraat = np.mean([np.dot(p.v, p.v) for p in particles])
+    p_theorie[i] = (1.0 * N * v_kwadraat) / (2 * BOX_SIZE_0**2) # m = 1 in de simulatie
+
+plt.figure()
+plt.plot(times, pressures, '-r', label='simulatie')
+plt.plot(times, p_theorie, '-b', label='theorie')
+plt.xlabel('Tijdstap')
+plt.ylabel('Druk [a.u.]')
+plt.legend()
+plt.show()
+
+print(np.mean(pressures[100:]), p_theorie[-1])
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -494,7 +584,7 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
 ### YOUR CODE HERE ###
-```
+$E_{kin} = \frac{3}{2}k_BT$
 
 
 ```{exercise}
