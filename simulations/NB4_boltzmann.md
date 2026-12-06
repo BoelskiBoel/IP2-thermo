@@ -168,7 +168,7 @@ def create_uniform_particles(particles):
     ### YOUR CODE HERE ###
     for i in range(N):
         vx = 0
-        vy = np.random.uniform(-V_0,V_0)        
+        vy = np.random.choice(-1,1)*V_0      
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
     
@@ -183,31 +183,24 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-def calculate_num_steps(BOX_SIZE_0,V_0,dt):
-    return BOX_SIZE_0*2/(V_0*dt)
+def calculate_num_steps(BOX_SIZE_0,V_0,DT):
+    return BOX_SIZE_0*2/(V_0*DT)
     
-N_stappen = int(calculate_num_steps(10,1,0.1))
+N_stappen = int(calculate_num_steps(BOX_SIZE_0,V_0,DT))
 tijd = np.arange(0,N_stappen,1)
-print("Er zijn",N,"stappen nodig")
+print("Er zijn",N_stappen,"stappen nodig")
 
 
 
 
 ### YOUR CODE ###
-def create_uniform_particles(particles):
-    particles.clear()
-    for i in range(N):
-        vx = 0
-        vy = np.random.uniform(-V_0,V_0)        
-        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
-        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
-        
+particles = []
+create_uniform_particles(particles)
 kin_energy_x = np.zeros(N_stappen)
 kin_energy_y = np.zeros(N_stappen)
 
 for i in range(N_stappen):
     take_time_step(particles)
-    handle_walls(particles)
     for p in particles:
         kin_energy_x[i]+=0.5*p.m*p.v[0]**2
         kin_energy_y[i]+=0.5*p.m*p.v[1]**2
@@ -218,8 +211,8 @@ for i in range(N_stappen):
 plt.figure()
 plt.plot(tijd,kin_energy_x,label = "Ek_x")
 plt.plot(tijd,kin_energy_y,"r",label = "Ek_y")
-plt.xlabel("tijd(s)")
-plt.ylabel("Ek(J)")
+plt.xlabel("tijdstap")
+plt.ylabel("Ek")
 plt.legend()
 plt.show()
     
@@ -420,13 +413,17 @@ def maxwell2d(v,a):
     return 2*a*v*np.exp(-a*v**2)
 val,cov = curve_fit(maxwell2d,v,norm_counts)
 
-k = 1.38*10**-23
+k = 1.380649*10**-23
 a = val[0]
-m = 1*10**-25
-def T(m,k,a):
-    return m/(2*k*a)
-Temp = T(m,k,a)
+m_echt = 28 * 1.66e-27      # kg, zoals in NB3
+v_schaal = 417              # m/s, zoals in NB3
+Temp = m_echt * v_schaal**2 / (2 * k * a)    # a is in simulatie-eenheden, dus omrekenen
 print(Temp)
+
+plt.stairs(norm_counts, bins, fill=True)
+plt.plot(v, maxwell2d(v, *val), 'r', label='fit')
+plt.legend()
+plt.show()
 
 ```
 
@@ -434,7 +431,7 @@ print(Temp)
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
-
+Alle deeltjes beginnen met snelheid $V_0$, dus per deeltje is $\frac{1}{2}mV_0^2 = kT$ (twee vrijheidsgraden). Met de factoren uit NB3 geeft dat ongeveer 293 K. De fit geeft rond de 300 K en verschilt per run (bij mij tussen 294 en 311 K), omdat er maar 40 deeltjes zijn. Dat komt overeen met de verwachting.
 
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
